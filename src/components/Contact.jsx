@@ -74,7 +74,7 @@ export default function Contact() {
       id="contact"
       ref={sectionRef}
       style={{
-        padding: '120px 48px',
+        padding: '120px 48px 80px',
         borderTop: '1px solid rgba(240,236,228,0.05)',
         position: 'relative',
       }}
@@ -394,6 +394,98 @@ export default function Contact() {
             ))}
           </div>
 
+          {/* Social links */}
+          <div>
+            <div
+              style={{
+                fontFamily: "'JetBrains Mono', monospace",
+                fontSize: '10px',
+                letterSpacing: '1.5px',
+                textTransform: 'uppercase',
+                color: 'rgba(240,236,228,0.25)',
+                marginBottom: '16px',
+              }}
+            >
+              Follow Along
+            </div>
+            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+              {[
+                { label: 'Instagram', handle: '@axiomstudio' },
+                { label: 'Twitter', handle: '@axiom_hq' },
+                { label: 'Dribbble', handle: 'axiomstudio' },
+                { label: 'LinkedIn', handle: 'Axiom Studio' },
+              ].map(({ label, handle }) => (
+                <a
+                  key={label}
+                  href="#"
+                  style={{
+                    fontFamily: "'JetBrains Mono', monospace",
+                    fontSize: '9px',
+                    letterSpacing: '1px',
+                    textTransform: 'uppercase',
+                    color: 'rgba(240,236,228,0.35)',
+                    textDecoration: 'none',
+                    border: '1px solid rgba(240,236,228,0.08)',
+                    padding: '6px 12px',
+                    cursor: 'none',
+                    transition: 'color 200ms, border-color 200ms',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = '#c8a96e'
+                    e.currentTarget.style.borderColor = 'rgba(200,169,110,0.3)'
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = 'rgba(240,236,228,0.35)'
+                    e.currentTarget.style.borderColor = 'rgba(240,236,228,0.08)'
+                  }}
+                >
+                  {label}
+                  <svg width="7" height="7" viewBox="0 0 7 7" fill="none" aria-hidden="true">
+                    <path d="M1 6L6 1M6 1H2.5M6 1V4.5" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* Availability badge */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              padding: '14px 20px',
+              border: '1px solid rgba(100,200,120,0.15)',
+              background: 'rgba(100,200,120,0.04)',
+            }}
+          >
+            <div style={{ position: 'relative', width: '8px', height: '8px' }}>
+              <div style={{
+                position: 'absolute', inset: 0,
+                background: '#64c878',
+                borderRadius: '50%',
+                animation: 'pingAvail 2s ease-in-out infinite',
+              }} />
+              <div style={{
+                position: 'absolute', inset: 0,
+                background: '#64c878',
+                borderRadius: '50%',
+              }} />
+            </div>
+            <span style={{
+              fontFamily: "'JetBrains Mono', monospace",
+              fontSize: '10px',
+              letterSpacing: '1.5px',
+              textTransform: 'uppercase',
+              color: 'rgba(100,200,120,0.8)',
+            }}>
+              Available for new projects — Q3 2026
+            </span>
+          </div>
+
           {/* Testimonial */}
           <div
             style={{
@@ -488,6 +580,10 @@ export default function Contact() {
         @keyframes fadeSlideIn {
           from { opacity: 0; transform: translateY(12px); }
           to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pingAvail {
+          0%, 100% { transform: scale(1); opacity: 1; }
+          50% { transform: scale(2); opacity: 0; }
         }
         @media (max-width: 900px) {
           .contact-grid { grid-template-columns: 1fr !important; gap: 48px !important; }

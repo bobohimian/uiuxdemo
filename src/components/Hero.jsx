@@ -1,4 +1,115 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+
+// Animated counter hook
+function useCounter(target, duration = 1800, start = false) {
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    if (!start) return
+    let startTime = null
+    const numeric = parseInt(target.replace(/\D/g, ''), 10)
+    const suffix = target.replace(/[0-9]/g, '')
+    function step(ts) {
+      if (!startTime) startTime = ts
+      const progress = Math.min((ts - startTime) / duration, 1)
+      const eased = 1 - Math.pow(1 - progress, 3)
+      setCount(Math.floor(eased * numeric) + suffix)
+      if (progress < 1) requestAnimationFrame(step)
+      else setCount(target)
+    }
+    requestAnimationFrame(step)
+  }, [start, target, duration])
+  return count
+}
+
+// Particle canvas background
+function ParticleCanvas() {
+  const canvasRef = useRef(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    let animId
+    let W, H
+    const PARTICLE_COUNT = 55
+    const particles = []
+
+    function resize() {
+      W = canvas.width = canvas.offsetWidth
+      H = canvas.height = canvas.offsetHeight
+    }
+    resize()
+    window.addEventListener('resize', resize)
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      particles.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.18,
+        vy: (Math.random() - 0.5) * 0.18,
+        r: Math.random() * 1.2 + 0.3,
+        alpha: Math.random() * 0.25 + 0.05,
+        gold: Math.random() > 0.7,
+      })
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H)
+      for (const p of particles) {
+        p.x += p.vx
+        p.y += p.vy
+        if (p.x < 0) p.x = W
+        if (p.x > W) p.x = 0
+        if (p.y < 0) p.y = H
+        if (p.y > H) p.y = 0
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
+        ctx.fillStyle = p.gold
+          ? `rgba(200,169,110,${p.alpha})`
+          : `rgba(240,236,228,${p.alpha * 0.6})`
+        ctx.fill()
+      }
+      // Draw faint connecting lines
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x
+          const dy = particles[i].y - particles[j].y
+          const dist = Math.sqrt(dx * dx + dy * dy)
+          if (dist < 110) {
+            ctx.beginPath()
+            ctx.moveTo(particles[i].x, particles[i].y)
+            ctx.lineTo(particles[j].x, particles[j].y)
+            ctx.strokeStyle = `rgba(200,169,110,${0.04 * (1 - dist / 110)})`
+            ctx.lineWidth = 0.5
+            ctx.stroke()
+          }
+        }
+      }
+      animId = requestAnimationFrame(draw)
+    }
+    draw()
+
+    return () => {
+      cancelAnimationFrame(animId)
+      window.removeEventListener('resize', resize)
+    }
+  }, [])
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        pointerEvents: 'none',
+        opacity: 0.6,
+      }}
+    />
+  )
+}
 
 function SplitText({ text, className, style, delay = 0 }) {
   const containerRef = useRef(null)
@@ -57,6 +168,11 @@ export default function Hero() {
   const ctaRef = useRef(null)
   const scrollRef = useRef(null)
   const bgRef = useRef(null)
+  const [countersStarted, setCountersStarted] = useState(false)
+
+  const c1 = useCounter('12+', 1600, countersStarted)
+  const c2 = useCounter('180+', 2000, countersStarted)
+  const c3 = useCounter('40+', 1400, countersStarted)
 
   useEffect(() => {
     // Animate sub elements in sequence
@@ -69,6 +185,8 @@ export default function Hero() {
         }, 1200 + i * 150)
       }
     })
+    // Start counters after reveal
+    setTimeout(() => setCountersStarted(true), 1400)
 
     // Parallax on scroll
     const onScroll = () => {
@@ -97,6 +215,9 @@ export default function Hero() {
         padding: '120px 48px 80px',
       }}
     >
+      {/* Particle canvas */}
+      <ParticleCanvas />
+
       {/* Background grid */}
       <div
         ref={bgRef}
@@ -233,7 +354,7 @@ export default function Hero() {
         </p>
 
         <div style={{ display: 'flex', gap: '48px' }}>
-          {[['12+', 'Years Active'], ['180+', 'Projects Shipped'], ['40+', 'Awards Won']].map(([num, label]) => (
+          {[['Years Active', c1], ['Projects Shipped', c2], ['Awards Won', c3]].map(([label, num]) => (
             <div key={label}>
               <div
                 style={{

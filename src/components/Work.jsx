@@ -176,6 +176,7 @@ function ProjectCard({ project, index, isWide, isTall }) {
   const cardRef = useRef(null)
   const [hovered, setHovered] = useState(false)
   const [visible, setVisible] = useState(false)
+  const [tilt, setTilt] = useState({ x: 0, y: 0 })
 
   useEffect(() => {
     const el = cardRef.current
@@ -193,31 +194,51 @@ function ProjectCard({ project, index, isWide, isTall }) {
     return () => observer.disconnect()
   }, [index])
 
+  const handleMouseMove = (e) => {
+    const rect = cardRef.current.getBoundingClientRect()
+    const cx = rect.left + rect.width / 2
+    const cy = rect.top + rect.height / 2
+    const dx = (e.clientX - cx) / (rect.width / 2)
+    const dy = (e.clientY - cy) / (rect.height / 2)
+    setTilt({ x: dy * -4, y: dx * 4 })
+  }
+
+  const handleMouseLeave = () => {
+    setHovered(false)
+    setTilt({ x: 0, y: 0 })
+  }
+
   return (
     <article
       ref={cardRef}
       onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
       style={{
         background: hovered ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.025)',
         border: `1px solid ${hovered ? 'rgba(240,236,228,0.12)' : 'rgba(240,236,228,0.06)'}`,
         overflow: 'hidden',
         cursor: 'none',
         opacity: visible ? 1 : 0,
-        transform: visible ? 'translateY(0)' : 'translateY(32px)',
-        transition: `opacity 700ms cubic-bezier(0.16,1,0.3,1), transform 700ms cubic-bezier(0.16,1,0.3,1), background 300ms, border-color 300ms`,
+        transform: visible
+          ? `perspective(900px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) translateY(0)`
+          : 'translateY(32px)',
+        transition: hovered
+          ? `opacity 700ms cubic-bezier(0.16,1,0.3,1), border-color 300ms, background 300ms`
+          : `opacity 700ms cubic-bezier(0.16,1,0.3,1), transform 600ms cubic-bezier(0.16,1,0.3,1), border-color 300ms, background 300ms`,
         display: 'flex',
         flexDirection: 'column',
         height: '100%',
+        willChange: 'transform',
       }}
     >
       {/* Visual area */}
       <div
         style={{
           flex: isTall ? '1' : 'none',
-          height: isTall ? 'auto' : isWide ? '200px' : '220px',
-          minHeight: isTall ? '260px' : undefined,
-          background: `linear-gradient(135deg, ${project.color}10 0%, ${project.color}06 100%)`,
+          height: isTall ? 'auto' : isWide ? '220px' : '240px',
+          minHeight: isTall ? '280px' : undefined,
+          background: `linear-gradient(135deg, ${project.color}12 0%, ${project.color}06 100%)`,
           position: 'relative',
           display: 'flex',
           alignItems: 'center',
@@ -225,12 +246,30 @@ function ProjectCard({ project, index, isWide, isTall }) {
           overflow: 'hidden',
         }}
       >
+        {/* Animated corner accent */}
+        <div style={{
+          position: 'absolute',
+          top: 0, left: 0,
+          width: '40px', height: '1px',
+          background: project.color,
+          opacity: hovered ? 0.6 : 0.2,
+          transition: 'opacity 300ms, width 400ms cubic-bezier(0.16,1,0.3,1)',
+        }} />
+        <div style={{
+          position: 'absolute',
+          top: 0, left: 0,
+          width: '1px', height: '40px',
+          background: project.color,
+          opacity: hovered ? 0.6 : 0.2,
+          transition: 'opacity 300ms, height 400ms cubic-bezier(0.16,1,0.3,1)',
+        }} />
+
         {/* Ambient glow */}
         <div
           style={{
             position: 'absolute',
             inset: 0,
-            background: `radial-gradient(circle at 50% 50%, ${project.color}12 0%, transparent 70%)`,
+            background: `radial-gradient(circle at 50% 50%, ${project.color}15 0%, transparent 70%)`,
             opacity: hovered ? 1 : 0,
             transition: 'opacity 400ms',
           }}
@@ -238,14 +277,14 @@ function ProjectCard({ project, index, isWide, isTall }) {
 
         <AbstractShape shape={project.shape} color={project.color} hovered={hovered} />
 
-        {/* Hover overlay */}
+        {/* Diagonal hover sweep */}
         <div
           style={{
             position: 'absolute',
             inset: 0,
-            background: `linear-gradient(to top, ${project.color}18, transparent 60%)`,
+            background: `linear-gradient(135deg, transparent 40%, ${project.color}12 100%)`,
             opacity: hovered ? 1 : 0,
-            transition: 'opacity 300ms',
+            transition: 'opacity 500ms',
           }}
         />
 
@@ -284,7 +323,8 @@ function ProjectCard({ project, index, isWide, isTall }) {
             fontFamily: "'JetBrains Mono', monospace",
             fontSize: '10px',
             letterSpacing: '1px',
-            color: `${project.color}40`,
+            color: `${project.color}50`,
+            transition: 'color 300ms',
           }}
         >
           {project.id}

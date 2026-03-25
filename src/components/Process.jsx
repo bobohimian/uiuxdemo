@@ -31,10 +31,16 @@ const processSteps = [
   },
 ]
 
+const AUTO_ADVANCE_MS = 4000
+
 export default function Process() {
   const sectionRef = useRef(null)
   const [visible, setVisible] = useState(false)
   const [activeStep, setActiveStep] = useState(0)
+  const [progress, setProgress] = useState(0)
+  const progressRef = useRef(null)
+  const startTimeRef = useRef(null)
+  const pausedRef = useRef(false)
 
   useEffect(() => {
     const el = sectionRef.current
@@ -52,14 +58,31 @@ export default function Process() {
     return () => observer.disconnect()
   }, [])
 
-  // Auto-advance
+  // Auto-advance with progress bar
   useEffect(() => {
     if (!visible) return
-    const timer = setInterval(() => {
-      setActiveStep((s) => (s + 1) % processSteps.length)
-    }, 3000)
-    return () => clearInterval(timer)
-  }, [visible])
+    startTimeRef.current = performance.now()
+    setProgress(0)
+    let rafId
+
+    function tick(now) {
+      if (pausedRef.current) {
+        startTimeRef.current = now - progress * AUTO_ADVANCE_MS / 100
+        rafId = requestAnimationFrame(tick)
+        return
+      }
+      const elapsed = now - startTimeRef.current
+      const pct = Math.min((elapsed / AUTO_ADVANCE_MS) * 100, 100)
+      setProgress(pct)
+      if (pct >= 100) {
+        setActiveStep((s) => (s + 1) % processSteps.length)
+      } else {
+        rafId = requestAnimationFrame(tick)
+      }
+    }
+    rafId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafId)
+  }, [visible, activeStep])
 
   const step = processSteps[activeStep]
 
@@ -68,7 +91,7 @@ export default function Process() {
       id="process"
       ref={sectionRef}
       style={{
-        padding: '120px 48px',
+        padding: '80px 48px 120px',
         borderTop: '1px solid rgba(240,236,228,0.05)',
         position: 'relative',
         overflow: 'hidden',
@@ -143,10 +166,12 @@ export default function Process() {
           {processSteps.map((s, i) => (
             <button
               key={i}
-              onClick={() => setActiveStep(i)}
+              onClick={() => { setActiveStep(i); pausedRef.current = false }}
+              onMouseEnter={() => { pausedRef.current = true }}
+              onMouseLeave={() => { pausedRef.current = false }}
               style={{
                 width: '100%',
-                padding: '32px 40px',
+                padding: '28px 40px',
                 background: activeStep === i ? 'rgba(240,236,228,0.03)' : 'transparent',
                 border: 'none',
                 borderBottom: i < processSteps.length - 1 ? '1px solid rgba(240,236,228,0.06)' : 'none',
@@ -158,14 +183,25 @@ export default function Process() {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: '20px',
-              }}
-              onMouseEnter={(e) => {
-                if (activeStep !== i) e.currentTarget.style.background = 'rgba(240,236,228,0.02)'
-              }}
-              onMouseLeave={(e) => {
-                if (activeStep !== i) e.currentTarget.style.background = 'transparent'
+                position: 'relative',
+                overflow: 'hidden',
               }}
             >
+              {/* Progress bar at bottom of active step */}
+              {activeStep === i && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    bottom: 0,
+                    left: 0,
+                    height: '2px',
+                    width: `${progress}%`,
+                    background: 'linear-gradient(to right, #c8a96e, #d4b87a)',
+                    transition: 'width 16ms linear',
+                  }}
+                />
+              )}
+
               <div>
                 <div
                   style={{
@@ -296,12 +332,12 @@ export default function Process() {
             </div>
           </div>
 
-          {/* Progress dots */}
+          {/* Step indicators */}
           <div style={{ display: 'flex', gap: '8px', marginTop: 'auto', paddingTop: '40px' }}>
             {processSteps.map((_, i) => (
               <button
                 key={i}
-                onClick={() => setActiveStep(i)}
+                onClick={() => { setActiveStep(i); pausedRef.current = false }}
                 aria-label={`Step ${i + 1}`}
                 style={{
                   width: i === activeStep ? '24px' : '6px',

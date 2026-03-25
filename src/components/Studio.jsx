@@ -180,7 +180,7 @@ export default function Studio() {
       id="studio"
       ref={sectionRef}
       style={{
-        padding: '120px 48px',
+        padding: '120px 48px 80px',
         position: 'relative',
         borderTop: '1px solid rgba(240,236,228,0.05)',
       }}
